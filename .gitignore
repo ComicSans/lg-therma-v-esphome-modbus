@@ -27,3 +27,4 @@ secrets.yaml
 # settings.local.json ist maschinenspezifisch.
 
 .tokensave
+AGENTS.md
