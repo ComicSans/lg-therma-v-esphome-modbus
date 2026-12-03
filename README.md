@@ -45,7 +45,8 @@ climate entity in the firmware, ready to wire directly to an energy manager.
 **Calculated** — evaporating and condensing temperature from the
 propane vapor pressure curve, suction superheat, temperature lift,
 compression ratio, discharge superheat, Carnot limit, heat transfer at both
-heat exchangers, flow/return delta.
+heat exchangers, flow/return delta, outdoor coil center position
+(experimental).
 
 **Statistics** — compressor starts per day, mean and shortest cycle length,
 operating hours, hot water charges, energy per kelvin of tank lift. All

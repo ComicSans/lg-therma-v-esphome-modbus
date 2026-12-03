@@ -813,6 +813,14 @@
    "new_name": "Vapor Injection",
    "old_object_id": "compressor_top_stage",
    "new_object_id": "vapor_injection"
+  },
+  {
+   "release": "v2026.12.2",
+   "domain": "sensor",
+   "old_name": "IR14 Water Temperature Unassigned",
+   "new_name": "Refrigerant Liquid Temperature",
+   "old_object_id": "ir14_water_temperature_unassigned",
+   "new_object_id": "refrigerant_liquid_temperature"
   }
  ]
 }

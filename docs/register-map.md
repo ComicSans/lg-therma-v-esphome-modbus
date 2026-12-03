@@ -48,7 +48,8 @@ threshold aborted a healthy run after 112 of 256 requests.
 
 | Point | Meaning | Scaling | Evidence |
 |---|---|---|---|
-| IR11 = IR19 | **Outdoor heat exchanger** (condenser in cooling, evaporator in heating) | ×0.1 | sits on the matching saturation temperature for each operating direction, [see below](#ir11-and-ir19-outdoor-heat-exchanger) |
+| IR11 = IR19 | **Outdoor heat exchanger**, center of the coil (LG sensor S2; condenser in cooling, evaporator in heating) | ×0.1 | sits on the matching saturation temperature for each operating direction, [see below](#ir11-and-ir19-outdoor-heat-exchanger) |
+| IR14 | **Refrigerant liquid temperature** at the plate heat exchanger (LG sensor S10) | ×0.1 | below 0 °C during defrost while the return stays above 30 °C, [see below](#ir14-refrigerant-liquid-temperature) |
 | IR12 | Outdoor temperature **of the unit** | ×0.1 | 305 at 30 °C on the control panel. Sensor in the sun-exposed housing: against three independent sensors ±0 K at night at standstill, +7.9 K by day at standstill (max. +12.9 K), +3.9 K with the fan running. At fan start −8 K, while all three sensors rose |
 | IR15 | Water return | ×0.1 | flow > return in heating, the reverse in cooling |
 | IR16 | Water flow | ×0.1 | ditto |
@@ -166,6 +167,15 @@ The separator is the sign against the saturation temperatures from IR21/IR22
 | Cooling, compressor (1672 min) | +5.2 K | **+0.7 K** (p10 −0.0 / p90 +1.9) | +22.0 K |
 | Hot water (622 min) | −7.8 K | −39.2 K | **+5.2 K** (p10 +1.9 / p90 +11.0) |
 | Standstill (6326 min) | +1.7 K | — | — |
+
+**Center of the coil
+([#18](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/18)).**
+The LG refrigerant diagram has three sensors on the outdoor coil: S1 gas side,
+S2 center, S5 liquid side. IR11 is S2. In defrost the coil gas side carries hot
+gas, but IR11 stays far below the discharge temperature (here about 29 °C at
+48 °C), so not S1. While heating, IR11 sits on the suction gas temperature
+(median difference 0.0 K, 03.12.2026), while the liquid side S5 would read
+clearly warmer, so not S5.
 
 IR19 mirrors IR11: 85.8 % exactly equal, 95 % within 0.5 K in a ±35 s window.
 The deviation is one sampling step (in cooling, IR11 changes by 0.5 K per poll
@@ -330,31 +340,70 @@ November, [see above](#di06-and-co30-defrost-and-backup-heater).
 |---|---|
 | IR09 | constant 19, a fixed parameter |
 | IR13 | constant 12000; the control panel shows the same raw value under "Kältemittel" (refrigerant) |
-| IR14 | water temperature between flow and return, [see below](#ir14) |
 | IR10 = DI32 | the same state, [see below](#ir10--di32) |
 | IR27, HR25, HR27, HR28 | constant 0, even under full load (3013 W) and over 19 hot-water charges |
 | CO5 | meaning open, [warning](#warning-about-coil-5) |
 | CO29 | constantly `off` across all measurement series. Read only, like CO5 |
 
-### IR14
+### IR14: refrigerant liquid temperature
 
-When the compressor stops, the condensing temperature collapses within seconds;
-the water does not. Over 23 stops (31.07.–01.08.), IR14 followed the water 16
-times and the refrigerant never; seven could not be separated. Example 31.07.
-20:55:31: condensing −16.1 K, flow +5.1 K, IR14 ±0.0 K.
+First read as a water temperature: when the compressor stops, the condensing
+temperature collapses within seconds; IR14 does not. Over 23 stops
+(31.07.–01.08.), IR14 followed the water 16 times and the refrigerant never;
+seven could not be separated. The liquid trapped in the plate heat exchanger
+takes on the water temperature, so this does not separate the two.
 
-IR14 lies between flow and return and leans towards the return:
+[#18](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/18)
+assigned it to the LG sensor S10, the liquid line at the plate heat exchanger.
+Defrost settles it: the cycle reverses, the plate heat exchanger becomes the
+evaporator, and IR14 falls to −2.4 °C while the return stays at 34 °C
+(27.11.2026). No water sensor can read that.
 
-| Situation | IR14 − flow | IR14 − return |
+With the compressor running (heating, 03.12.2026), IR14 follows the return:
+
+| Compressor speed | Minutes | IR14 − return (median) |
 |---|---|---|
-| Cooling, compressor (1672 min) | +0.4 K | −2.8 K |
-| Hot water (622 min) | −1.7 K | +3.6 K |
-| Standstill (6326 min) | +0.4 K | +0.4 K |
+| below 40 | 816 | −0.9 K |
+| 40–60 | 508 | −1.2 K |
+| 60 and above | 96 | +1.0 K |
 
-The first measurement series (31.07.–01.08.) showed +2.4 K to the flow in
-cooling, otherwise the same direction. IR14 is noisier than both sensors
-(5.0 K/min against 1.3 and 0.4 K/min) and ranges from 8.1 to 68.3 °C. Not the
+At high speed the refrigerant passes too fast to cool down to the return. The
+earlier series fit the same picture: −2.8 K to the return in cooling (liquid
+leaves towards the outdoor coil), +3.6 K in hot water (high load). IR14 is
+noisier than the water sensors (5.0 K/min against 1.3 and 0.4 K/min). Not the
 backup heater: 151 while the control panel showed 174–181.
+
+### Outdoor coil center position (experimental)
+
+Proposed in [#18](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/18):
+where the coil center (IR11) sits between the evaporating temperature (0 %) and
+the outdoor air (100 %), while the outdoor coil is the evaporator (heating and
+hot water, not cooling or defrost):
+
+```
+position = (IR11 − evaporating) / (outdoor air − evaporating) × 100 %
+```
+
+The firmware publishes it as *Outdoor Coil Center Position* while the
+compressor runs in heating and the air is more than 1 K above the evaporating
+temperature. A low value means wet refrigerant still reaches the center of the
+coil; a high value means it has evaporated before. The reporter's reading,
+from one unit at outdoor temperatures around 0 °C, not yet checked on others:
+
+| Position | Together with | Reading |
+|---|---|---|
+| below 10 % | evaporator approach below 7 K | full load, expansion valve open, normal |
+| below 10 % | evaporator approach above 14 K | severe undercharge |
+| 20–40 % | | most efficient window |
+| 40–60 % | | normal with visible icing; without icing check for undercharge |
+| above 75 % | condenser approach ~1 K, discharge superheat above 18 K | beginning undercharge |
+| above 90 % | condenser approach above 10 K | severe overcharge, condenser flooded |
+
+The value needs 25–30 minutes after a start to settle and reads low while the
+speed rises (lagging sensors). An outdoor sensor that reads too high shifts it
+down. The value is not clamped and can leave 0–100 % during such transients.
+On this unit (03.12.2026, 1411 minutes heating): p5 23 %, p25 30 %,
+median 35 %, p75 42 %, p95 55 %.
 
 ### IR10 = DI32
 

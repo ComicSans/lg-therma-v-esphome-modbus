@@ -277,9 +277,10 @@ sensor:
 
   - platform: modbus_controller
     modbus_controller_id: therma_v
-    # IR11. Outdoor heat exchanger: condenser when cooling, evaporator when
-    # heating. Name kept for historical reasons.
+    # IR11. Outdoor heat exchanger, center of the coil (LG sensor S2): condenser
+    # when cooling, evaporator when heating (#18).
     name: "Outdoor Heat Exchanger"
+    id: outdoor_hx
     address: 11
     register_type: read
     value_type: S_WORD
@@ -310,9 +311,10 @@ sensor:
 
   - platform: modbus_controller
     modbus_controller_id: therma_v
-    # IR14. Water temperature between flow and return, location unknown.
-    # Not the backup heater.
-    name: "IR14 Water Temperature Unassigned"
+    # IR14. Refrigerant liquid line at the plate heat exchanger (LG sensor S10,
+    # #18). Close to the return at low load, above it at high load; drops below
+    # 0 °C during defrost while the water stays warm.
+    name: "Refrigerant Liquid Temperature"
     address: 14
     register_type: read
     value_type: S_WORD
@@ -570,6 +572,19 @@ sensor:
     accuracy_decimals: 1
     entity_category: diagnostic
     icon: "mdi:snowflake-thermometer"
+    update_interval: never
+
+  # Position of the outdoor coil center (IR11) between evaporating temperature
+  # (0 %) and outdoor air (100 %), heating only (#18). Experimental, see
+  # docs/register-map.md.
+  - platform: template
+    name: "Outdoor Coil Center Position"
+    id: coil_center_position
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    icon: "mdi:percent-circle-outline"
     update_interval: never
 
   - platform: template
@@ -2370,6 +2385,16 @@ interval:
           id(approach_evap).publish_state(
               (!running_now || std::isnan(medium_evap) || std::isnan(t_verd))
                   ? NAN : (medium_evap - t_verd));
+          // Outdoor coil center position (#18): heating only, the outdoor coil
+          // is the evaporator; not during defrost (reversed cycle). Below 1 K
+          // between air and evaporating the ratio is noise.
+          bool defrosting = id(defrost_active).has_state() && id(defrost_active).state;
+          float coil = id(outdoor_hx).state;
+          float span = outdoor - t_verd;
+          id(coil_center_position).publish_state(
+              (!running_now || cooling || defrosting || std::isnan(coil) ||
+               std::isnan(span) || span <= 1.0f)
+                  ? NAN : (100.0f * (coil - t_verd) / span));
           id(flow_return_delta).publish_state(
               (std::isnan(vor) || std::isnan(ruck)) ? NAN : (vor - ruck));
 

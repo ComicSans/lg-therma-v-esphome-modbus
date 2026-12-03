@@ -498,6 +498,13 @@ sections:
       columns: 6
       rows: 1
   - type: tile
+    entity: sensor.heizungskeller_warmepumpe_modbus_outdoor_coil_center_position
+    name: Outdoor Coil Center Position
+    icon: mdi:percent-circle-outline
+    grid_options:
+      columns: 12
+      rows: 1
+  - type: tile
     entity: sensor.heizungskeller_warmepumpe_modbus_flow_return_delta
     name: Flow/Return Delta T
     icon: mdi:arrow-split-horizontal
@@ -690,11 +697,11 @@ sections:
       name: Outdoor Heat Exchanger (IR11)
     - entity: sensor.heizungskeller_warmepumpe_modbus_outdoor_heat_exchanger_mirror_register
       name: Outdoor Heat Exchanger, Mirror (IR19)
+    - entity: sensor.heizungskeller_warmepumpe_modbus_refrigerant_liquid_temperature
+      name: Refrigerant Liquid Temperature (IR14)
   - type: entities
     title: Open or Only Narrowed Down
     entities:
-    - entity: sensor.heizungskeller_warmepumpe_modbus_ir14_water_temperature_unassigned
-      name: Water Temperature (IR14)
     - entity: sensor.heizungskeller_warmepumpe_modbus_ir09_constant
       name: Parameter (IR09, constant)
     - entity: sensor.heizungskeller_warmepumpe_modbus_ir13_refrigerant_constant

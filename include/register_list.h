@@ -22,7 +22,7 @@ inline bool is_register(const char *name) {
       "Inverter Discharge Temperature",
       "Outdoor Heat Exchanger",
       "Outdoor Heat Exchanger (Mirror Register)",
-      "IR14 Water Temperature Unassigned",
+      "Refrigerant Liquid Temperature",
       "IR09 Constant",
       "IR13 Refrigerant Constant",
       "IR10 Unassigned",
