@@ -174,7 +174,7 @@ The LG refrigerant diagram has three sensors on the outdoor coil: S1 gas side,
 S2 center, S5 liquid side. IR11 is S2. In defrost the coil gas side carries hot
 gas, but IR11 stays far below the discharge temperature (here about 29 °C at
 48 °C), so not S1. While heating, IR11 sits on the suction gas temperature
-(median difference 0.0 K, 03.12.2026), while the liquid side S5 would read
+(median difference 0.0 K, 23.11.–03.12.2026), while the liquid side S5 would read
 clearly warmer, so not S5.
 
 IR19 mirrors IR11: 85.8 % exactly equal, 95 % within 0.5 K in a ±35 s window.
@@ -359,13 +359,13 @@ Defrost settles it: the cycle reverses, the plate heat exchanger becomes the
 evaporator, and IR14 falls to −2.4 °C while the return stays at 34 °C
 (27.11.2026). No water sensor can read that.
 
-With the compressor running (heating, 03.12.2026), IR14 follows the return:
+With the compressor running (23.11.–03.12.2026), IR14 follows the return:
 
 | Compressor speed | Minutes | IR14 − return (median) |
 |---|---|---|
-| below 40 | 816 | −0.9 K |
-| 40–60 | 508 | −1.2 K |
-| 60 and above | 96 | +1.0 K |
+| below 40 | 8112 | −1.2 K |
+| 40–60 | 4552 | 0.0 K |
+| 60 and above | 1507 | +2.3 K |
 
 At high speed the refrigerant passes too fast to cool down to the return. The
 earlier series fit the same picture: −2.8 K to the return in cooling (liquid
@@ -402,8 +402,9 @@ from one unit at outdoor temperatures around 0 °C, not yet checked on others:
 The value needs 25–30 minutes after a start to settle and reads low while the
 speed rises (lagging sensors). An outdoor sensor that reads too high shifts it
 down. The value is not clamped and can leave 0–100 % during such transients.
-On this unit (03.12.2026, 1411 minutes heating): p5 23 %, p25 30 %,
-median 35 %, p75 42 %, p95 55 %.
+On this unit (23.11.–03.12.2026, 13 995 minutes heating): p5 25 %, p25 33 %,
+median 40 %, p75 49 %, p95 68 %. Severe undercharge or overcharge by the
+reporter's combinations: 0.0 % and 0.1 % of the minutes.
 
 ### IR10 = DI32
 
