@@ -406,6 +406,16 @@ On this unit (23.11.–03.12.2026, 13 995 minutes heating): p5 25 %, p25 33 %,
 median 40 %, p75 49 %, p95 68 %. Severe undercharge or overcharge by the
 reporter's combinations: 0.0 % and 0.1 % of the minutes.
 
+Against defrost and load (same period, 101 defrosts): in the first 10 minutes
+after a defrost the median is 64 % (warm coil), in the last 10 minutes before
+one 49 % (icing). More than 30 minutes away from any defrost the median is
+37 %, yet 37 % of those minutes still fall into 40–60 %. That band follows the
+load, not the ice: below speed 40 it holds 42 % of the minutes (median 39 %),
+at speed 40–60 only 24 % (median 35 %). At low load the refrigerant has
+evaporated before the coil center. On this unit 40–60 % at low speed is
+therefore normal operation, not a sign of undercharge; the reporter's
+thresholds were not taken at low load.
+
 ### IR10 = DI32
 
 Over 3264 minutes (30.07.–01.08.):
