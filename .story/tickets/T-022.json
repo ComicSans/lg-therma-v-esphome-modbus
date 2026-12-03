@@ -1,0 +1,14 @@
+{
+  "blockedBy": [],
+  "completedDate": null,
+  "createdDate": "2026-12-03",
+  "description": "Tobias 03.12.: flashen und Release bauen. Abnahme: IR14-entity_id in HA vorher umbenannt (Historie bleibt), OTA-Flash auf 192.168.178.213, danach keine neuen unavailable-Entitäten, refrigerant_liquid_temperature und outdoor_coil_center_position liefern Werte; Tag v2026.12.2 auf main, GitHub-Release mit Notes im Format v2026.12.1 inkl. Migrationshinweis.",
+  "displayId": "T-022",
+  "id": "T-022",
+  "order": 20,
+  "phase": "v2026-12-2",
+  "status": "inprogress",
+  "title": "Flash und Release v2026.12.2",
+  "type": "chore",
+  "updatedDate": "2026-12-03"
+}
