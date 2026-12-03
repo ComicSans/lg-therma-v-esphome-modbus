@@ -1,0 +1,14 @@
+{
+  "blockedBy": [],
+  "completedDate": null,
+  "createdDate": "2026-12-03",
+  "description": "Quelle: GitHub #18 (glockman). Geprüft gegen lokale HA (Historie): IR14 median 1,2 K unter Rücklauf, bei Abtauen -2,4 °C bei 34 °C Rücklauf -> Kältemittel-Flüssigkeit (S10, PWT-Flüssigkeitstemperaturfühler). IR11 median = Sauggas, beim Abtauen ~29 °C bei 48 °C Druckgas -> S2 (Außen-WT-Mitteltemperaturfühler). Kennzahl bei Tobias p25-p75 30-42 %.\nPM: gehört ins Produkt (Diagnose Kältemittelfüllung, von Nutzer belegt). Abnahme: IR14 heißt 'Refrigerant Liquid Temperature' mit state_class, Kommentar IR11 nennt S2; register_list.h und docs/migration/entities.json nachgezogen; neuer Template-Sensor (Prozent, diagnostic) aus IR11, Verdampfung, Außenluft, nur bei Nenner > 1 K; register-map.md/README dokumentieren Sensor und Schwellen als experimentell; scripts/test.sh grün.\nArchitekt: billigste Form = YAML-Template wie die Approach-Sensoren, keine Kalibrierung (Offset bleibt Nutzerthema). Flashen nur auf Tobias' Auftrag.",
+  "displayId": "T-021",
+  "id": "T-021",
+  "order": 10,
+  "phase": "v2026-12-2",
+  "status": "inprogress",
+  "title": "Issue #18: IR14 Liquid Temperature, IR11 Mitte Luft-WT, Kennzahl Coil Position",
+  "type": "feature",
+  "updatedDate": "2026-12-03"
+}

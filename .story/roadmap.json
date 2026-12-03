@@ -14,6 +14,12 @@
       "label": "PHASE 2",
       "name": "Version 2026.12",
       "summary": "GitHub-Issues #12–#17: Abtauen, Starts, Discharge Superheat, COP-Template"
+    },
+    {
+      "description": "GitHub-Issue #18: IR14 als Kältemittel-Flüssigkeitstemperatur, IR11 als Mitte des Luftwärmetauschers, Kennzahl zur Lage der Wärmetauschermitte",
+      "id": "v2026-12-2",
+      "label": "PHASE 3",
+      "name": "Version 2026.12.2"
     }
   ],
   "title": "lg-therma-v-esphome-modbus"
