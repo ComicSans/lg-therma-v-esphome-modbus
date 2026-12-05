@@ -18,6 +18,10 @@ an ESP32, plus Home Assistant parts (`home-assistant/`). The repo is public
   when needed and deletes it afterwards; the pre-push hook calls it.
 - Entity names, code, comments, texts and docs are English. Renaming an entity
   changes its Home Assistant entity ID: update `include/register_list.h` and
-  `docs/migration/entities.json` with it.
+  `docs/technik/migration/entities.json` with it.
 - Flash the device only on Tobias' instruction.
 - `~/.claude/CLAUDE.md` applies globally.
+
+## Doku
+
+WAS (Produkt) in `docs/produkt/`, WIE (Technik) in `docs/technik/`.

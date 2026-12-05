@@ -5,7 +5,7 @@ connected over Modbus RTU with an ESP32 — no LG gateway, no cloud.
 
 It contains not just the ESP32 firmware but also what costs the most time when
 reproducing it: an empirically verified
-[register map](docs/register-map.md), the documented dead ends, and the
+[register map](docs/technik/register-map.md), the documented dead ends, and the
 tools for narrowing down the open registers further.
 
 The firmware is designed as the heat pump for [HEMS](https://github.com/ComicSans/hahems),
@@ -124,7 +124,7 @@ via the LG gateway PMBUSB00A or via SG-Ready with two contacts.
 Three details decide whether a single byte flows at all — a missing
 `flow_control_pin`, wires on terminal 28/29 instead of 21/22, and slave address 33 from
 the control panel menu instead of 1. All three are described with reasons in
-[docs/hardware.md](docs/hardware.md). **Read before connecting.**
+[docs/technik/hardware.md](docs/technik/hardware.md). **Read before connecting.**
 
 ## Installation
 
@@ -153,7 +153,7 @@ Anyone coming from a version before `v2026.10` adds `api_key` and
 asks for the key; this flash still goes through without an OTA password.
 Anyone coming from a version before the English release (`v2026.11`) must
 additionally rename all five keys in their `secrets.yaml` and follow
-[docs/migration/README.md](docs/migration/README.md) for the Home Assistant
+[docs/technik/migration/README.md](docs/technik/migration/README.md) for the Home Assistant
 entity IDs.
 
 A full polling cycle takes about 22 seconds (38 individual requests of
@@ -261,9 +261,9 @@ and reference-state comparison are for.
 
 ## Documentation
 
-- [docs/register-map.md](docs/register-map.md) — all 38 points with evidence,
+- [docs/technik/register-map.md](docs/technik/register-map.md) — all 38 points with evidence,
   open points, measurement windows and analysis pitfalls
-- [docs/hardware.md](docs/hardware.md) — connection, DIP switches, bus load,
+- [docs/technik/hardware.md](docs/technik/hardware.md) — connection, DIP switches, bus load,
   dead ends
 
 ## Related projects
