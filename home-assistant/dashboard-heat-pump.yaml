@@ -1,7 +1,7 @@
 # Lovelace view for the heat pump (template)
 #
 # Matches the running view (storage dashboard, path "heat-pump") as of
-# 2026-11-23, after the v2026.12 entity renames (docs/migration/) and the
+# 2026-11-23, after the v2026.12 entity renames (docs/technik/migration/) and the
 # estimated-COP section (home-assistant/cop-estimate.yaml); checked equal to
 # the live view after writing it back. This template is ALWAYS generated from the
 # running dashboard and never maintained by hand: a template that drifts and is

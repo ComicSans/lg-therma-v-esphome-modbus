@@ -4,8 +4,8 @@
 #
 # Own register mapping; no published map fits. 38 responding registers:
 # Input 9..27, Holding 24..29, Discrete Input 6..9, 31, 32, Coil 2..6, 29, 30.
-# Evidence, measurement windows and pitfalls: docs/register-map.md.
-# Hardware and dead ends: docs/hardware.md.
+# Evidence, measurement windows and pitfalls: docs/technik/register-map.md.
+# Hardware and dead ends: docs/technik/hardware.md.
 
 # Credentials: secrets.yaml (template: secrets.yaml.example).
 # Installation-specific: power meter (sensor.l1_power etc.) and the
@@ -576,7 +576,7 @@ sensor:
 
   # Position of the outdoor coil center (IR11) between evaporating temperature
   # (0 %) and outdoor air (100 %), heating only (#18). Experimental, see
-  # docs/register-map.md.
+  # docs/technik/register-map.md.
   - platform: template
     name: "Outdoor Coil Center Position"
     id: coil_center_position
