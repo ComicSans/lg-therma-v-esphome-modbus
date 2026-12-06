@@ -1493,11 +1493,11 @@ number:
     max_value: 65
     step: 0.5
     lambda: "return x * 0.1;"
-    # In Auto mode HR24 is a curve shift; then only Heating Curve Shift
-    # writes it. Without a known mode nothing is written.
+    # In Auto mode the meaning of HR24 is unclear (issue #20); there and
+    # without a known mode nothing is written.
     write_lambda: |-
       int m = id(mode_effective);
-      if (!id(curve_writing) && (m < 0 || m == 3)) {
+      if (m < 0 || m == 3) {
         ESP_LOGW("hc1", "HR24 not written: operating mode %d (Auto or unknown)", m);
         item->publish_state(item->state);
         return {};
@@ -1505,8 +1505,10 @@ number:
       return x * 10;
 
   # Heating curve shift: HR24 in Auto mode (HR26 = 3), 16..22 = -3..+3.
-  # Source: reported by the owner, cross-check pending (register-map.md).
-  # Outside Auto unknown and locked.
+  # Source: reported by the owner, never confirmed on the bus. Issue #20: on
+  # two units HR24 keeps the last manual setpoint in Auto mode, so writing
+  # 19 + shift could set a real flow setpoint of 16..22 °C. Read-only until
+  # the register of the shift is measured (register-map.md).
   - platform: template
     name: "Heating Curve Shift"
     id: curve_shift
@@ -1525,17 +1527,9 @@ number:
             ESP_LOGW("curve", "Shift only adjustable in Auto mode, HR26 is %d", m);
             return;
           }
-          float step_val = roundf(x);
-          if (step_val < -3.0f) step_val = -3.0f;
-          if (step_val > 3.0f) step_val = 3.0f;
-          auto c = id(hc1_setpoint).make_call();
-          c.set_value(19.0f + step_val);
-          id(curve_writing) = true;
-          c.perform();
-          id(curve_writing) = false;
-          // Show immediately; the 10 s interval confirms or corrects it.
-          id(curve_shift).publish_state(step_val);
-          ESP_LOGI("curve", "Shift %+d -> HR24 %.0f", (int) step_val, 19.0f + step_val);
+          // Not written: HR24 is not confirmed as the shift (issue #20).
+          id(curve_shift).publish_state(id(curve_shift).state);
+          ESP_LOGW("curve", "Shift %+.0f not written: register unconfirmed (issue #20)", x);
 
   - platform: modbus_controller
     modbus_controller_id: therma_v
@@ -2031,10 +2025,6 @@ globals:
     type: int
     restore_value: false
     initial_value: "-1"
-  - id: curve_writing
-    type: bool
-    restore_value: false
-    initial_value: "false"
   - id: mode_written
     type: int
     restore_value: false
@@ -2304,14 +2294,18 @@ interval:
   - interval: 30s
     then:
       - lambda: |-
-          static const float T[] = {-20,-10,0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80};
+          static const float T[] = {-40,-35,-30,-25,-20,-10,0,5,10,15,20,25,30,35,40,45,50,
+                                    55,60,65,70,75,80};
           // Table points corrected against CoolProp on 2026-08-16 (previously up to
           // 0.17 bar too high, condensing temperature 0.2..0.4 K too low). The
-          // interpolation costs 0.01..0.05 K.
-          static const float P[] = {2.45f,3.45f,4.74f,5.51f,6.37f,7.32f,8.36f,9.52f,10.79f,
-                                    12.18f,13.69f,15.34f,17.13f,19.07f,21.17f,23.43f,25.87f,
-                                    28.49f,31.32f};
-          static const int N = 19;
+          // interpolation costs 0.01..0.05 K. -40..-25 °C added from CoolProp on
+          // 2026-12-06 (issue #19: an iced-up evaporator after a restart pulled
+          // it to about -25 °C); 5 K steps keep the error below 0.1 K there.
+          static const float P[] = {1.11f,1.37f,1.68f,2.03f,2.45f,3.45f,4.74f,5.51f,6.37f,
+                                    7.32f,8.36f,9.52f,10.79f,12.18f,13.69f,15.34f,17.13f,
+                                    19.07f,21.17f,23.43f,25.87f,28.49f,31.32f};
+          static const int N = sizeof(T) / sizeof(T[0]);
+          static_assert(sizeof(T) == sizeof(P), "T and P differ in length");
 
           // Register is gauge pressure; +1 bar = absolute pressure.
           auto saturation = [&](float bar_gauge) -> float {
@@ -2846,6 +2840,7 @@ interval:
           static float hr24_seen = NAN;
           static float target_seen = NAN;
           static int cur_mode_prev = -1;
+          static bool range_warned = false;
           float hr24 = id(hc1_setpoint).state;
           int cur_mode = id(mode_effective);
           if (std::isnan(hr24) || cur_mode < 0) return;
@@ -2859,10 +2854,13 @@ interval:
           // Track the shift, publish only on change. Outside 16..22 show
           // nothing (e.g. right after a mode change).
           float step_val = NAN;
+          if (cur_mode != cur_mode_prev) range_warned = false;
           if (auto_mode && hr24 >= 15.5f && hr24 <= 22.5f) {
             step_val = roundf(hr24 - 19.0f);
-          } else if (auto_mode) {
+          } else if (auto_mode && !range_warned) {
+            // Once per mode change instead of every 10 s.
             ESP_LOGW("curve", "Auto mode, but HR24 = %.1f is outside 16..22", hr24);
+            range_warned = true;
           }
           float step_old = id(curve_shift).state;
           bool step_changed = std::isnan(step_val) != std::isnan(step_old) ||

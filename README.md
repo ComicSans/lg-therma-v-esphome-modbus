@@ -43,7 +43,7 @@ hot water enable, hot water and heating circuit setpoints. Plus a
 climate entity in the firmware, ready to wire directly to an energy manager.
 
 **Calculated** — evaporating and condensing temperature from the
-propane vapor pressure curve, suction superheat, temperature lift,
+propane vapor pressure curve (−40 to 80 °C, unknown outside), suction superheat, temperature lift,
 compression ratio, discharge superheat, Carnot limit, heat transfer at both
 heat exchangers, flow/return delta, outdoor coil center position
 (experimental).
@@ -236,11 +236,13 @@ flow rate is missing (see [What does not work](#what-does-not-work)).
 > drops to about 15 °C. Anyone applying flow logic runs
 > the system considerably colder than the number suggests.
 >
-> **In auto mode (HR26 = 3) HR24 is not a temperature at all**, but the
-> heating curve shift: 19 = 0, 20 = +1, 18 = −1, range 16..22. For this
-> there is the entity **Heating Curve Shift** (−3..+3), which is unknown outside
-> auto mode. The flow number keeps showing its
-> 19 °C there — anyone setting it as a setpoint is actually shifting the curve.
+> **In auto mode (HR26 = 3) the meaning of HR24 is unclear.** The original
+> assumption was the heating curve shift (19 = 0, range 16..22), but on two
+> units HR24 keeps the last manual setpoint in auto mode
+> ([issue #20](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/20)).
+> Until the register of the shift is measured, the entity **Heating Curve
+> Shift** (−3..+3) is read-only, and the firmware does not write HR24 in auto
+> mode.
 >
 > An energy manager that writes HR24 must therefore also read the mode and
 > know the control type — it cannot query it.

@@ -102,15 +102,18 @@ heating). Which quantity it refers to is set by the **control mode on the
 control panel**: flow, return or room, separately per mode. Here: flow in
 heating, return in cooling. The control mode is not exposed over Modbus.
 
-**In Auto mode (HR26 = 3), HR24 is a curve shift:** 16..22 corresponds to
+**In Auto mode (HR26 = 3), HR24 was assumed to be a curve shift:** 16..22 corresponds to
 −3..+3, 19 = 0. The firmware exposes this as the entity "Heating Curve Shift"
 (unknown outside Auto). The number "Heating Circuit 1 Setpoint" keeps 5..65,
 because `min_value`/`max_value` cannot be switched at runtime; in Auto mode it
 shows 19 °C.
 
 > **Source:** reported by the operator (02.08.2026), not measured on the bus.
-> **Open cross-check:** in Auto mode, shift the curve to +3; HR24 must show
-> 220.
+> **Contradicted on 06.12.2026** ([issue #20](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/20)):
+> on two units HR24 keeps the last manual setpoint (e.g. 29 °C) in Auto mode.
+> The firmware no longer writes the shift. **Open measurement:** in Auto mode,
+> set the shift on the control panel to 0, +3 and −3 and run "Wide Register
+> Scan" after each; the diff shows the register of the shift.
 
 ### IR23: apparent power
 
