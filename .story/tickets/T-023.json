@@ -1,13 +1,15 @@
 {
   "blockedBy": [],
-  "completedDate": null,
+  "completedDate": "2026-12-06",
   "createdDate": "2026-12-06",
   "description": "GitHub-Issue #19 (glockman, 04.12.): Nach Reset mit vereistem Verdampfer fiel die Verdampfungstemperatur auf etwa −25 °C; die Tabelle in therma-v.yaml (interval 30s, Abschnitt „Derived refrigerant-circuit values“) beginnt bei −20 °C, darunter NaN. Damit fallen Evaporating Temperature, Superheat und Temperature Lift aus. Vorschlag des Nutzers: −40 °C = 1,11 bar, −30 °C = 1,73 bar (absolut).\n\nPlan:\n1. Stützpunkte −40 und −30 °C gegen CoolProp (Propan, Sättigungsdruck Q=0) rechnen, mit pip-CoolProp in einer Wegwerf-venv; 1,73 bar bei −30 °C wirkt zu hoch (erwartet um 1,68 bar). Die gerechneten Werte übernehmen, nicht die aus dem Issue.\n2. T[]/P[] um beide Punkte erweitern, N = 21, Kommentar mit Datum der Prüfung.\n3. Kontrolle, dass IR22 (Niederdruck, ×0.01 bar Überdruck) bei 0,1..0,7 bar gültige Werte liefert und nicht klemmt; sonst im Kommentar vermerken.\n4. register-map.md/README: Bereich der Tabelle nennen.\n\nAbnahme: scripts/test.sh grün; Tabelle monoton; Interpolationsfehler gegen CoolProp an −35/−25 °C < 0,3 K (im Ticket dokumentiert); Antwort an glockman erst nach Tobias' Freigabe.\n",
+  "displayId": "T-023",
   "id": "T-023",
   "order": 10,
   "phase": "v2026-12-3",
   "priority": "p2",
-  "status": "open",
+  "status": "complete",
   "title": "Propan-Sättigungstabelle bis −40 °C erweitern (Issue #19)",
-  "type": "feature"
+  "type": "feature",
+  "updatedDate": "2026-12-06"
 }
