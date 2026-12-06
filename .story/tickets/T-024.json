@@ -1,6 +1,6 @@
 {
   "blockedBy": [],
-  "completedDate": null,
+  "completedDate": "2026-12-06",
   "createdDate": "2026-12-06",
   "description": "GitHub-Issue #20 (glockman, 04.12.): Im Auto-Modus (HR26 = 3) meldet die Firmware „HR24 = 29.0 is outside 16..22“; HR24 behält den letzten manuellen Sollwert. Tobias bestätigt am 06.12.: geht bei ihm auch nicht.\n\nUrsache: Die Annahme „HR24 ist im Auto-Modus die Verschiebung, 16..22 = −3..+3“ stammt aus einer Meldung vom 02.08. und wurde nie am Bus geprüft (register-map.md, „Open cross-check“). Folgen: Entity „Heating Curve Shift“ bleibt unknown, Warnung alle 10 s im Log, und der set_action schreibt 19+x nach HR24. Liest die Anlage HR24 als Vorlauf-Sollwert, setzt das 16..22 °C Vorlauf. Das ist das eigentliche Risiko.\n\nPlan:\n1. Sofortmaßnahme (Firmware): set_action von „Heating Curve Shift“ schreibt nicht mehr, Entity bleibt sichtbar als unknown; Warnung „outside 16..22“ nur einmal je Moduswechsel statt alle 10 s.\n2. Messung an Tobias' Anlage (Handgriff Tobias): Auto-Modus, Verschiebung am Bedienteil auf 0 → Wide Register Scan HR/IR 0..63; Verschiebung +3 → Scan; −3 → Scan. Der Diff zeigt, wo die Verschiebung liegt. Auch prüfen, ob HR24 sich dabei ändert.\n3a. Register gefunden: curve_shift liest und schreibt dieses Register (Skalierung aus der Messung), HR24 bleibt im Auto-Modus gesperrt. Schreibtest einmal am Gerät (+1, Bedienteil zeigt +1), Flashen auf Tobias' Zuruf.\n3b. Kein Register gefunden: Verschiebung ist über Modbus nicht erreichbar; Entity entfernen (register_list.h, entities.json, Migrationshinweis), README/register-map korrigieren.\n4. Doku: HR24-Abschnitt in register-map.md und README-Hinweis auf den Messstand bringen.\n5. Antwort an glockman im Issue erst nach Tobias' Freigabe des Textes.\n\nAbnahme: scripts/test.sh grün; Messprotokoll in register-map.md; im Auto-Modus keine Schreibzugriffe auf HR24 (Log); Entity zeigt am Gerät die am Bedienteil eingestellte Verschiebung oder ist entfernt.\n",
   "displayId": "T-024",
@@ -8,7 +8,7 @@
   "order": 20,
   "phase": "v2026-12-3",
   "priority": "p1",
-  "status": "inprogress",
+  "status": "complete",
   "title": "Heizkurvenverschiebung im Auto-Modus geht nicht (Issue #20)",
   "type": "task",
   "updatedDate": "2026-12-06"
