@@ -20,6 +20,12 @@
       "id": "v2026-12-2",
       "label": "PHASE 3",
       "name": "Version 2026.12.2"
+    },
+    {
+      "description": "GitHub-Issues #19 und #20: Propan-Tabelle bis −40 °C und Kurvenverschiebung im Auto-Modus richtig lesen und schreiben.",
+      "id": "v2026-12-3",
+      "label": "PHASE 4",
+      "name": "Version 2026.12.3"
     }
   ],
   "title": "lg-therma-v-esphome-modbus"
