@@ -8,3 +8,5 @@ servers/
 bus/
 bus-migration/
 /.bus-evidence.json*
+spawn/
+cache/
