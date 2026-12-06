@@ -20,12 +20,6 @@ esphome:
     - include/single_reader.h
     - include/register_list.h
   friendly_name: "LG Therma V Heatpump"
-  # The heating curve shift starts as a template number at min_value (-3);
-  # until HR24 has been read in auto mode, treat it as unknown.
-  on_boot:
-    priority: -100
-    then:
-      - lambda: id(curve_shift).publish_state(NAN);
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -1481,8 +1475,8 @@ number:
   - platform: modbus_controller
     modbus_controller_id: therma_v
     # HR24. Meaning depends on the control mode set on the control panel (here
-    # flow when heating, return when cooling); in Auto mode curve shift, see
-    # the next entity. min/max cannot be switched at runtime.
+    # flow when heating, return when cooling); in Auto mode it keeps the last
+    # manual setpoint (issue #20). min/max cannot be switched at runtime.
     name: "Heating Circuit 1 Setpoint"      # HR24: 21 °C cooling -> 55 °C heating
     id: hc1_setpoint
     address: 24
@@ -1503,33 +1497,6 @@ number:
         return {};
       }
       return x * 10;
-
-  # Heating curve shift: HR24 in Auto mode (HR26 = 3), 16..22 = -3..+3.
-  # Source: reported by the owner, never confirmed on the bus. Issue #20: on
-  # two units HR24 keeps the last manual setpoint in Auto mode, so writing
-  # 19 + shift could set a real flow setpoint of 16..22 °C. Read-only until
-  # the register of the shift is measured (register-map.md).
-  - platform: template
-    name: "Heating Curve Shift"
-    id: curve_shift
-    min_value: -3
-    max_value: 3
-    step: 1
-    mode: slider
-    icon: "mdi:chart-bell-curve-cumulative"
-    set_action:
-      - lambda: |-
-          int m = id(mode_effective);
-          if (m != 3) {
-            // Send back the old state, otherwise the rejection looks like an
-            // acceptance.
-            id(curve_shift).publish_state(id(curve_shift).state);
-            ESP_LOGW("curve", "Shift only adjustable in Auto mode, HR26 is %d", m);
-            return;
-          }
-          // Not written: HR24 is not confirmed as the shift (issue #20).
-          id(curve_shift).publish_state(id(curve_shift).state);
-          ESP_LOGW("curve", "Shift %+.0f not written: register unconfirmed (issue #20)", x);
 
   - platform: modbus_controller
     modbus_controller_id: therma_v
@@ -1938,8 +1905,8 @@ button:
 #
 # ONE setpoint (HR24) instead of two: ESPHome's two-point controller requires
 # cool > heat, here it is the other way round (55 °C flow setpoint vs. 21 °C
-# return setpoint). In Auto mode the sync rests; there HR24 is a curve
-# shift. The operating mode is set by the select; the thermostat does not
+# return setpoint). In Auto mode the sync rests; there HR24 is only the last
+# manual setpoint (issue #20). The operating mode is set by the select; the thermostat does not
 # control anything itself.
 # =============================================================
 climate:
@@ -2832,15 +2799,13 @@ interval:
   # The unit takes precedence: on the first valid cycle and on every mode
   # change the climate entity follows HR24 without writing. Only a setpoint
   # change from the climate side with the mode unchanged at Cool or Heat
-  # goes to HR24. In Auto mode the sync rests; the heating curve shift is
-  # tracked instead.
+  # goes to HR24. In Auto mode the sync rests.
   - interval: 10s
     then:
       - lambda: |-
           static float hr24_seen = NAN;
           static float target_seen = NAN;
           static int cur_mode_prev = -1;
-          static bool range_warned = false;
           float hr24 = id(hc1_setpoint).state;
           int cur_mode = id(mode_effective);
           if (std::isnan(hr24) || cur_mode < 0) return;
@@ -2848,29 +2813,8 @@ interval:
                         (millis() - id(mode_write_ms)) < 40000UL;
           // Cool: upper setpoint, otherwise lower.
           bool cooling_mode = (cur_mode == 1);
-          // Auto: HR24 is the curve shift; climate follows and does not write.
+          // Auto: HR24 is only the last manual setpoint; no write in either direction.
           bool auto_mode = (cur_mode == 3);
-
-          // Track the shift, publish only on change. Outside 16..22 show
-          // nothing (e.g. right after a mode change).
-          float step_val = NAN;
-          if (cur_mode != cur_mode_prev) range_warned = false;
-          if (auto_mode && hr24 >= 15.5f && hr24 <= 22.5f) {
-            step_val = roundf(hr24 - 19.0f);
-          } else if (auto_mode && !range_warned) {
-            // Once per mode change instead of every 10 s.
-            ESP_LOGW("curve", "Auto mode, but HR24 = %.1f is outside 16..22", hr24);
-            range_warned = true;
-          }
-          float step_old = id(curve_shift).state;
-          bool step_changed = std::isnan(step_val) != std::isnan(step_old) ||
-                           (!std::isnan(step_val) && fabsf(step_val - step_old) > 0.01f);
-          if (step_changed) {
-            id(curve_shift).publish_state(step_val);
-            if (!std::isnan(step_val))
-              ESP_LOGI("curve", "shift from the unit: %+d (HR24 %.1f)",
-                       (int) step_val, hr24);
-          }
 
           float target = cooling_mode ? id(hp_climate).target_temperature_high
                                     : id(hp_climate).target_temperature_low;
@@ -2883,8 +2827,7 @@ interval:
                                       fabsf(target - target_seen) > 0.05f;
 
           if (auto_mode) {
-            // Auto: both directions rest (19 °C would not be a setpoint, 55 °C
-            // not a step). The trackers keep running.
+            // Auto: both directions rest; HR24 is not a setpoint here.
           } else if (device_changed) {
             // Always set both points 2 K apart: ESPHome checks low < high
             // only when both come in the same call.

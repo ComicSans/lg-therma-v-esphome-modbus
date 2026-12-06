@@ -627,13 +627,6 @@
   },
   {
    "domain": "number",
-   "old_name": "Heizkurven-Verschiebung",
-   "new_name": "Heating Curve Shift",
-   "old_object_id": "heizkurven_verschiebung",
-   "new_object_id": "heating_curve_shift"
-  },
-  {
-   "domain": "number",
    "old_name": "Soll-Temperatur Warmwasser",
    "new_name": "Hot Water Setpoint",
    "old_object_id": "soll_temperatur_warmwasser",

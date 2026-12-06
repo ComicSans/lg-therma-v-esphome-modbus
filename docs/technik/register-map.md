@@ -102,18 +102,24 @@ heating). Which quantity it refers to is set by the **control mode on the
 control panel**: flow, return or room, separately per mode. Here: flow in
 heating, return in cooling. The control mode is not exposed over Modbus.
 
-**In Auto mode (HR26 = 3), HR24 was assumed to be a curve shift:** 16..22 corresponds to
-−3..+3, 19 = 0. The firmware exposes this as the entity "Heating Curve Shift"
-(unknown outside Auto). The number "Heating Circuit 1 Setpoint" keeps 5..65,
-because `min_value`/`max_value` cannot be switched at runtime; in Auto mode it
-shows 19 °C.
+**In Auto mode (HR26 = 3), HR24 is not a curve shift.** An earlier assumption
+(16..22 = −3..+3, 19 = 0, reported by the operator on 02.08.2026) was never
+measured on the bus. On two units HR24 keeps the last manual setpoint (e.g.
+29 °C) in Auto mode ([issue #20](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/20)).
+The number "Heating Circuit 1 Setpoint" keeps 5..65, because
+`min_value`/`max_value` cannot be switched at runtime; the firmware does not
+write HR24 in Auto mode. The entity "Heating Curve Shift" was removed.
 
-> **Source:** reported by the operator (02.08.2026), not measured on the bus.
-> **Contradicted on 06.12.2026** ([issue #20](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/20)):
-> on two units HR24 keeps the last manual setpoint (e.g. 29 °C) in Auto mode.
-> The firmware no longer writes the shift. **Open measurement:** in Auto mode,
-> set the shift on the control panel to 0, +3 and −3 and run "Wide Register
-> Scan" after each; the diff shows the register of the shift.
+> **Measurement 06.12.2026** (Auto mode, HR26 = 3, flow 40 °C on the control
+> panel): "Wide Register Scan" (HR/IR/DI/CO 0..63, read individually) with the
+> shift on the control panel at 0 and at +2. HR24 = 550, HR25 = 0, HR26 = 3,
+> HR27 = 0, HR28 = 0, HR29 = 480 and all discrete inputs and coils were
+> identical in both scans; both scans found the same 38 points. Only input
+> registers with process values differed (IR14..IR24: temperatures, flow,
+> power). **The shift is not in 0..63 of any register type.** From address 1024
+> upward only the group scan exists, so a register there is not excluded.
+> HR24 = 550 also does not match the actual flow temperature of 40 °C; it is a
+> stale value in Auto mode.
 
 ### IR23: apparent power
 

@@ -201,7 +201,7 @@ Some cards use Home Assistant helpers of the original installation that do not
 come from this firmware (`sensor.wp_*`, `select.wp_energie_geteilt`,
 `input_select.wp_saison_richtung`); elsewhere they show "unavailable" and can
 be deleted.
-The control tiles (operating mode, heating circuit 1 setpoint or curve shift,
+The control tiles (operating mode, heating circuit 1 setpoint,
 hot water, silent mode) write the same registers a controller such as HEMS
 drives; while it controls the heat pump, it overwrites manual changes.
 
@@ -236,13 +236,14 @@ flow rate is missing (see [What does not work](#what-does-not-work)).
 > drops to about 15 °C. Anyone applying flow logic runs
 > the system considerably colder than the number suggests.
 >
-> **In auto mode (HR26 = 3) the meaning of HR24 is unclear.** The original
-> assumption was the heating curve shift (19 = 0, range 16..22), but on two
-> units HR24 keeps the last manual setpoint in auto mode
-> ([issue #20](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/20)).
-> Until the register of the shift is measured, the entity **Heating Curve
-> Shift** (−3..+3) is read-only, and the firmware does not write HR24 in auto
-> mode.
+> **In auto mode (HR26 = 3), HR24 is not the heating curve shift.** The
+> original assumption (19 = 0, range 16..22) was contradicted on two units
+> ([issue #20](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/20)),
+> and a register scan with the shift at 0 and +2 showed no register that
+> follows it (addresses 0..63, see `docs/technik/register-map.md`). HR24 keeps
+> the last manual setpoint there. The entity **Heating Curve Shift** was
+> removed; the shift can only be set on the control panel. The firmware does
+> not write HR24 in auto mode.
 >
 > An energy manager that writes HR24 must therefore also read the mode and
 > know the control type — it cannot query it.

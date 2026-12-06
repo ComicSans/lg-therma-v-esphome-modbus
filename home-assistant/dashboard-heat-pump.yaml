@@ -64,23 +64,6 @@ sections:
       conditions:
       - condition: state
         entity: select.heizungskeller_warmepumpe_modbus_operating_mode
-        state: Auto
-      card:
-        type: tile
-        entity: number.heizungskeller_warmepumpe_modbus_heating_curve_shift
-        name: Shift Heating Curve
-        icon: mdi:chart-bell-curve-cumulative
-        color: deep-orange
-        hide_state: true
-        vertical: false
-        features:
-        - type: numeric-input
-          style: buttons
-        features_position: bottom
-    - type: conditional
-      conditions:
-      - condition: state
-        entity: select.heizungskeller_warmepumpe_modbus_operating_mode
         state_not: Auto
       card:
         type: tile
