@@ -1,0 +1,17 @@
+{
+  "blockedBy": [
+    "T-025"
+  ],
+  "completedDate": "2026-12-08",
+  "createdDate": "2026-12-08",
+  "description": "Tobias 08.12.: neues Release bauen und veröffentlichen. Inhalt #19, #20, #22. Abnahme: Tag v2026.12.3 auf main, GitHub-Release mit Upgrade-Hinweisen (Umbenennungen, entfernte Entity Heating Curve Shift). Kein Flash.",
+  "displayId": "T-026",
+  "id": "T-026",
+  "order": 40,
+  "phase": "v2026-12-3",
+  "priority": "p2",
+  "status": "complete",
+  "title": "Release v2026.12.3 auf GitHub veröffentlichen",
+  "type": "chore",
+  "updatedDate": "2026-12-08"
+}

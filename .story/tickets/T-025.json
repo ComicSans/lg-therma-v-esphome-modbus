@@ -1,0 +1,15 @@
+{
+  "blockedBy": [],
+  "completedDate": "2026-12-08",
+  "createdDate": "2026-12-08",
+  "description": "GitHub #22 (glockman): auf einer Anlage mit 9-kW-Heizstab ist CO29 Stufe 1, CO30 Stufe 2. Tobias 08.12.: umsetzen. Produkt: ja, belegter Befund. Abnahme: Entities 'Backup Heater Level 1' (CO29) und 'Backup Heater Level 2' (CO30); register_list.h, migration (README, entities.json), register-map, README, Dashboard nachgezogen; scripts/test.sh und gitleaks grün. Billigste Form: nur Umbenennung. Kein Flash, Issue nicht schließen oder beantworten.",
+  "displayId": "T-025",
+  "id": "T-025",
+  "order": 30,
+  "phase": "v2026-12-3",
+  "priority": "p2",
+  "status": "complete",
+  "title": "Issue #22: CO29/CO30 als Backup Heater Level 1/2 benennen",
+  "type": "feature",
+  "updatedDate": "2026-12-08"
+}
