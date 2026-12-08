@@ -1,0 +1,15 @@
+{
+  "blockedBy": [],
+  "completedDate": "2026-12-08",
+  "createdDate": "2026-12-08",
+  "description": "Tobias 08.12.: 'flashe bei mir und benenne alles korrekt in HA um'. Abnahme: vor dem OTA-Flash IDs co29_unassigned -> backup_heater_level_1 und backup_heater_request -> backup_heater_level_2 per Registry (Historie bleibt); Heating Curve Shift aus der Registry entfernt; Dashboards/Automationen ohne alte IDs; nach Flash keine unavailable-Entitäten, Einstellwerte unverändert.",
+  "displayId": "T-027",
+  "id": "T-027",
+  "order": 50,
+  "phase": "v2026-12-3",
+  "priority": "p2",
+  "status": "complete",
+  "title": "v2026.12.3 flashen und Entities in HA umbenennen",
+  "type": "chore",
+  "updatedDate": "2026-12-08"
+}
