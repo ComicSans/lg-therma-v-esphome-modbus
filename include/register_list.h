@@ -42,8 +42,8 @@ inline bool is_register(const char *name) {
       "DI32 Unassigned",
       "Heating Circuit 1",
       "Outdoor Unit Running",
-      "CO29 Unassigned",
-      "Backup Heater Request",
+      "Backup Heater Level 1",
+      "Backup Heater Level 2",
       // number, select, switch
       "Heating Circuit 1 Setpoint",
       "Hot Water Setpoint",

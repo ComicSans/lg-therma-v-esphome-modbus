@@ -69,8 +69,9 @@ threshold aborted a healthy run after 112 of 256 requests.
 | CO3 | Outdoor unit running | — | around 20 edges match the compressor-running signal (Shelly active power, not circular) |
 | CO4 | Heating circuit 1 active | — | two changes simultaneous with HC1. **Read only**: in the official LG map this address is emergency stop/emergency operation |
 | CO6 | Hot water enable, **switchable** | — | switches hot-water production |
-| CO30 | Backup heater request | — | [see below](#di06-and-co30-defrost-and-backup-heater) |
-| DI06 | Defrost cycle | — | [see below](#di06-and-co30-defrost-and-backup-heater) |
+| CO29 | Backup heater level 1 | — | [see below](#di06-co29-and-co30-defrost-and-backup-heater) |
+| CO30 | Backup heater level 2 | — | [see below](#di06-co29-and-co30-defrost-and-backup-heater) |
+| DI06 | Defrost cycle | — | [see below](#di06-co29-and-co30-defrost-and-backup-heater) |
 | DI07 | Three-minute restart lock | — | [see below](#di07-restart-lock) |
 | DI08 | Vapor injection active; here ≡ IR20 = 60 | — | [see below](#di08-vapor-injection) |
 | DI09 | Hot-water production | — | covers two hot-water charges; stayed off during the cooling cycles of 31.07., even though the tank temperature fluctuated strongly |
@@ -309,7 +310,7 @@ That fits the finding above: here injection only switches on at the top speed
 (IR20 = 60), on his unit at a lower one in silent mode. Since v2026.12.1 the
 entity is named "Vapor Injection" (formerly "Compressor Top Stage").
 
-### DI06 and CO30: defrost and backup heater
+### DI06, CO29 and CO30: defrost and backup heater
 
 Reported on another unit with a 9 kW backup heater
 ([#12](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/12)):
@@ -326,8 +327,16 @@ Checked here over 10 days (13.–23.11.2026, no backup heater installed):
 CO30 has the same 64 phases, start and end 0.6–0.7 s before DI06 (read order
 within the poll cycle). The two points mean different things: DI06 is the
 defrost cycle itself, CO30 is the controller asking for the backup heater,
-whether or not one is installed and enabled. Names: "Defrost Active" and
-"Backup Heater Request". Whether CO30 also rises outside defrost (e.g. heating
+whether or not one is installed and enabled.
+
+The same unit with the 9 kW heater, with different heater settings
+([#22](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/22),
+06.12.2026): CO29 is heater level 1, CO30 level 2. In the reporter's chart
+defrosts with CO29 draw about 4 kW in total, those with CO30 about 10 kW while
+CO29 stays off, so level 2 does not show as CO29 and CO30 together. The output of each level
+is not confirmed. On the original installation (no heater) CO29 stayed off in
+all measurement series. Names: "Defrost Active", "Backup Heater Level 1" and
+"Backup Heater Level 2". Whether CO30 also rises outside defrost (e.g. heating
 backup at very low outdoor temperatures) is open.
 
 In summer DI06 had no edge in cooling, during hot water or in August, which
@@ -342,8 +351,8 @@ poll cycle of sampling), once 360 s.
 ## Unassigned, but narrowed down
 
 Over 9.34 days (07.–16.08.2026) without any change: IR09, IR10, IR13, IR27,
-HR25, HR27, HR28, DI06, DI32, CO5, CO29, CO30. DI06 and CO30 were assigned in
-November, [see above](#di06-and-co30-defrost-and-backup-heater).
+HR25, HR27, HR28, DI06, DI32, CO5, CO29, CO30. DI06, CO29 and CO30 have been
+assigned since, [see above](#di06-co29-and-co30-defrost-and-backup-heater).
 
 | Point | Status |
 |---|---|
@@ -352,7 +361,6 @@ November, [see above](#di06-and-co30-defrost-and-backup-heater).
 | IR10 = DI32 | the same state, [see below](#ir10--di32) |
 | IR27, HR25, HR27, HR28 | constant 0, even under full load (3013 W) and over 19 hot-water charges |
 | CO5 | meaning open, [warning](#warning-about-coil-5) |
-| CO29 | constantly `off` across all measurement series. Read only, like CO5 |
 
 ### IR14: refrigerant liquid temperature
 

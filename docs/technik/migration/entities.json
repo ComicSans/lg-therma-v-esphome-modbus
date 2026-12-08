@@ -814,6 +814,22 @@
    "new_name": "Refrigerant Liquid Temperature",
    "old_object_id": "ir14_water_temperature_unassigned",
    "new_object_id": "refrigerant_liquid_temperature"
+  },
+  {
+   "release": "v2026.12.3",
+   "domain": "binary_sensor",
+   "old_name": "CO29 Unassigned",
+   "new_name": "Backup Heater Level 1",
+   "old_object_id": "co29_unassigned",
+   "new_object_id": "backup_heater_level_1"
+  },
+  {
+   "release": "v2026.12.3",
+   "domain": "binary_sensor",
+   "old_name": "Backup Heater Request",
+   "new_name": "Backup Heater Level 2",
+   "old_object_id": "backup_heater_request",
+   "new_object_id": "backup_heater_level_2"
   }
  ]
 }

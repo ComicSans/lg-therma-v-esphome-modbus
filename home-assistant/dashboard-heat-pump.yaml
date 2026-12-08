@@ -704,8 +704,8 @@ sections:
       name: DI32 — open, identical to IR10
     - entity: binary_sensor.heizungskeller_warmepumpe_modbus_co5_unassigned_read_only
       name: CO5 — open (display only)
-    - entity: binary_sensor.heizungskeller_warmepumpe_modbus_co29_unassigned
-      name: CO29 — single-scan finding
-    - entity: binary_sensor.heizungskeller_warmepumpe_modbus_backup_heater_request
-      name: Backup Heater Request (CO30)
+    - entity: binary_sensor.heizungskeller_warmepumpe_modbus_backup_heater_level_1
+      name: Backup Heater Level 1 (CO29)
+    - entity: binary_sensor.heizungskeller_warmepumpe_modbus_backup_heater_level_2
+      name: Backup Heater Level 2 (CO30)
 cards: []

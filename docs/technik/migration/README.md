@@ -69,7 +69,7 @@ new IDs.
 Later releases rename single entities once their meaning is settled. They are
 listed under `later_renames` in [`entities.json`](entities.json). Rename the
 entity ID in the registry before the flash (step 6), update references (step
-7), then flash.
+7), then flash. When skipping releases, apply the rows in release order.
 
 | Release | Old entity ID suffix | New entity ID suffix | Why |
 |---|---|---|---|
@@ -78,3 +78,9 @@ entity ID in the registry before the flash (step 6), update references (step
 | v2026.12 | `sensor…_compressor_shell_temperature` | `sensor…_inverter_discharge_temperature` | IR18 is the inverter discharge temperature ([#16](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/16)) |
 | v2026.12.1 | `binary_sensor…_compressor_top_stage` | `binary_sensor…_vapor_injection` | DI08 is active vapor injection ([#14](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/14)) |
 | v2026.12.2 | `sensor…_ir14_water_temperature_unassigned` | `sensor…_refrigerant_liquid_temperature` | IR14 is the refrigerant liquid temperature ([#18](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/18)) |
+| v2026.12.3 | `binary_sensor…_co29_unassigned` | `binary_sensor…_backup_heater_level_1` | CO29 is backup heater level 1 ([#22](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/22)) |
+| v2026.12.3 | `binary_sensor…_backup_heater_request` | `binary_sensor…_backup_heater_level_2` | CO30 is backup heater level 2 ([#22](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/22)) |
+
+v2026.12.3 also removes `number…_heating_curve_shift`
+([#20](https://github.com/ComicSans/lg-therma-v-esphome-modbus/issues/20)).
+Remove it from dashboards and automations; there is no replacement.

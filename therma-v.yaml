@@ -1127,7 +1127,8 @@ binary_sensor:
 
   - platform: modbus_controller
     modbus_controller_id: therma_v
-    name: "CO29 Unassigned"
+    # CO29. Backup heater level 1 (#22, reported on a unit with a 9 kW heater).
+    name: "Backup Heater Level 1"
     address: 29
     register_type: coil
     reuse_previous_range: false
@@ -1135,12 +1136,12 @@ binary_sensor:
 
   - platform: modbus_controller
     modbus_controller_id: therma_v
-    # CO30. Backup heater request (#12). On a unit with a backup heater it
+    # CO30. Backup heater level 2 (#12, #22). On a unit with a backup heater it
     # matches the heater running during defrost, and stays off once the
     # heater is disabled for defrost. Here (no backup heater installed) it
     # mirrors DI06 on all 64 defrosts, so it is the controller's request,
     # not proof that a heater runs.
-    name: "Backup Heater Request"
+    name: "Backup Heater Level 2"
     address: 30
     register_type: coil
     reuse_previous_range: false
