@@ -1,14 +1,21 @@
 {
   "blockedBy": [],
-  "completedDate": null,
+  "completedDate": "2026-12-09",
   "createdDate": "2026-12-08",
   "description": "Beim Build mit ESPHome 2026.9.1: 'ota' password wastes flash/RAM; Vorschlag 'encryption' unter 'ota' (API-Schlüssel authentisiert). Ändert die OTA-Absicherung und die öffentliche Konfiguration für Nutzer, daher Entscheidung Tobias. Abnahme: Build ohne Warnung, OTA-Flash funktioniert, secrets.yaml.example und README stimmen.",
+  "displayId": "T-028",
   "id": "T-028",
   "order": 60,
   "phase": "v2026-12-3",
   "priority": "p3",
-  "status": "open",
+  "resolutionKind": {
+    "closedOn": "2026-12-09",
+    "kind": "withdrawn",
+    "reason": "Tobias 09.12.2026: OTA-Passwort wird nicht geändert, wird nicht umgesetzt."
+  },
+  "status": "complete",
   "title": "ESPHome-Warnung: OTA-Passwort durch Verschlüsselung ersetzen",
   "type": "chore",
+  "updatedDate": "2026-12-09",
   "waitingOn": "owner"
 }
