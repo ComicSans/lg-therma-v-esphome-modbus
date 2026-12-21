@@ -287,7 +287,8 @@ question is whether the register layout found here depends on the model, on the 
 on both.
 
 What makes a report useful: model number of the hydro unit, firmware version
-from the control panel, the output of the **Wide Register Scan** button, and for every
+from the control panel, the output of the **Wide Register Scan** button (with many
+hits it lists only the addresses; the values are in the log), and for every
 interpreted register the evidence — a value read on the control panel in the same
 minute, or an edge that coincides with an observable event.
 A mapping without evidence is a guess, and there are already enough of those

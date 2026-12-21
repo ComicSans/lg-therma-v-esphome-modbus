@@ -115,6 +115,9 @@ sensor:
     on_value:
       then:
         - lambda: |-
+            // The bus-outage guard publishes NaN here itself. Counting that as
+            // a response would end the outage one second after it was detected.
+            if (std::isnan(x)) return;
             uint32_t jetzt = millis();
             if (id(last_response_ms) > 0) {
               float duration = (jetzt - id(last_response_ms)) / 1000.0f;
@@ -1446,6 +1449,9 @@ binary_sensor:
     icon: "mdi:arrow-collapse-vertical"
     lambda: |-
       if (id(temps_identical).state) return false;
+      // At least 30 min under load (one point per second): the small delta of
+      // the first start-up after midnight would otherwise trigger on its own.
+      if (id(delta_points) < 1800.0f) return false;
       float s = id(delta_daily_mean).state;
       if (std::isnan(s)) return false;
       if (id(delta_alarm).state) return (s < 4.0f || s > 7.0f);
@@ -1753,13 +1759,13 @@ button:
             id(ref_values).push_back(val);
           };
           for (auto *s : App.get_sensors())
-            if (!s->is_internal() && !std::isnan(s->state)) remember(s->get_name().c_str(), s->state);
+            if (!s->is_internal() && !std::isnan(s->state)) remember(register_list::name_of(s), s->state);
           for (auto *b : App.get_binary_sensors())
-            if (!b->is_internal() && b->has_state()) remember(b->get_name().c_str(), b->state ? 1.0f : 0.0f);
+            if (!b->is_internal() && b->has_state()) remember(register_list::name_of(b), b->state ? 1.0f : 0.0f);
           for (auto *n : App.get_numbers())
-            if (!n->is_internal() && !std::isnan(n->state)) remember(n->get_name().c_str(), n->state);
+            if (!n->is_internal() && !std::isnan(n->state)) remember(register_list::name_of(n), n->state);
           for (auto *w : App.get_switches())
-            if (!w->is_internal()) remember(w->get_name().c_str(), w->state ? 1.0f : 0.0f);
+            if (!w->is_internal()) remember(register_list::name_of(w), w->state ? 1.0f : 0.0f);
           ESP_LOGI("reference", "%d points captured", (int) id(ref_names).size());
       - text_sensor.template.publish:
           id: ref_text
@@ -1802,25 +1808,25 @@ button:
 
           for (auto *s : App.get_sensors()) {
             if (s->is_internal() || std::isnan(s->state)) continue;
-            if (!register_list::is_register(s->get_name().c_str())) continue;
+            if (!register_list::is_register(register_list::name_of(s))) continue;
             int8_t dec = s->get_accuracy_decimals();
             if (dec < 0) dec = 0;
-            compare(std::string(s->get_name().c_str()), s->state, false,
+            compare(std::string(register_list::name_of(s)), s->state, false,
                        threshold * powf(10.0f, -((float) dec)));
           }
           for (auto *b : App.get_binary_sensors()) {
             if (b->is_internal() || !b->has_state()) continue;
-            if (!register_list::is_register(b->get_name().c_str())) continue;
-            compare(std::string(b->get_name().c_str()), b->state ? 1.0f : 0.0f, true, 0.0f);
+            if (!register_list::is_register(register_list::name_of(b))) continue;
+            compare(std::string(register_list::name_of(b)), b->state ? 1.0f : 0.0f, true, 0.0f);
           }
           for (auto *nu : App.get_numbers()) {
             if (nu->is_internal() || std::isnan(nu->state)) continue;
-            if (!register_list::is_register(nu->get_name().c_str())) continue;
-            compare(std::string(nu->get_name().c_str()), nu->state, false, 0.05f);
+            if (!register_list::is_register(register_list::name_of(nu))) continue;
+            compare(std::string(register_list::name_of(nu)), nu->state, false, 0.05f);
           }
           for (auto *w : App.get_switches()) {
-            if (w->is_internal() || !register_list::is_register(w->get_name().c_str())) continue;
-            compare(std::string(w->get_name().c_str()), w->state ? 1.0f : 0.0f, true, 0.0f);
+            if (w->is_internal() || !register_list::is_register(register_list::name_of(w))) continue;
+            compare(std::string(register_list::name_of(w)), w->state ? 1.0f : 0.0f, true, 0.0f);
           }
 
           id(ref_text).publish_state(n == 0 ? std::string("no deviation")
@@ -1836,7 +1842,7 @@ button:
     icon: "mdi:magnify-scan"
     on_press:
       - lambda: |-
-          id(edge_hits).clear();
+          single_reader::edge_hits.clear();
           id(scan_result_text).publish_state("check running …");
 
           using modbus::EntityType;
@@ -1845,10 +1851,11 @@ button:
           static auto *reader = new single_reader::SingleReader(
               id(therma_v)->hub(), id(therma_v)->device_address(),
               [](EntityType kind, uint16_t addr, uint16_t v) {
-                std::string label = str_sprintf("%s%02u", single_reader::SingleReader::prefix(kind), addr);
-                id(edge_hits).push_back(label + str_sprintf("=%u", v));
-                ESP_LOGW("edge_scan", "%s responds: %u", label.c_str(), v);
+                single_reader::edge_hits.push_back({kind, addr, v});
+                ESP_LOGW("edge_scan", "%s%02u responds: %u",
+                         single_reader::SingleReader::prefix(kind), addr, v);
               });
+          single_reader::edge_reader = reader;
           struct Candidate { EntityType kind; uint16_t addr; };
           static const Candidate list[] = {
             {EntityType::INPUT_REGISTER, 8}, {EntityType::INPUT_REGISTER, 28},
@@ -1865,19 +1872,22 @@ button:
               ESP_LOGW("edge_scan", "%s%02u: request rejected by hub",
                        single_reader::SingleReader::prefix(k.kind), k.addr);
           }
-      - delay: 30s
+      # Until every request is answered; behind a poll pass that takes about
+      # 30 s.
+      - wait_until:
+          condition:
+            lambda: "return single_reader::edge_reader->outstanding() == 0;"
+          timeout: 90s
       - text_sensor.template.publish:
           id: scan_result_text
           state: !lambda |-
-            if (id(edge_hits).empty())
+            int open = single_reader::edge_reader->outstanding();
+            if (open > 0)
+              return str_sprintf("check incomplete, %d of 12 still unanswered", open);
+            if (single_reader::edge_hits.empty())
               return std::string("none of the 12 edge registers responds");
-            std::string s = str_sprintf("%d of 12 respond: ", (int) id(edge_hits).size());
-            for (size_t i = 0; i < id(edge_hits).size(); i++) {
-              if (s.size() > 200) { s += " …"; break; }
-              if (i) s += ", ";
-              s += id(edge_hits)[i];
-            }
-            return s;
+            std::string s = str_sprintf("%d of 12 respond: ", (int) single_reader::edge_hits.size());
+            return s + single_reader::format_hits(single_reader::edge_hits, 250 - s.size());
 
 
   - platform: template
@@ -1897,7 +1907,7 @@ button:
           }
           id(wide_scan_active) = true;
           id(wide_scan_pos) = 0;
-          id(wide_scan_hits).clear();
+          single_reader::wide_scan_hits.clear();
           id(scan_result_text).publish_state("wide scan running — 0 of 256");
           ESP_LOGW("wide_scan", "started");
 
@@ -1953,6 +1963,20 @@ climate:
       - logger.log:
           level: DEBUG
           format: "Setpoint reached, operating mode unchanged"
+    # Setpoints from outside (HA). They are only remembered here; the 10 s sync
+    # writes them once the mode is settled. on_control sees nothing but real
+    # calls, so neither boot nor a preset nor the mirroring can end up in HR24.
+    on_control:
+      - lambda: |-
+          if (id(climate_mirroring) || !id(climate_ready)) return;
+          // The mode the setpoint is meant for: right after a mode write that one.
+          bool fresh = id(mode_write_ms) != 0 && (millis() - id(mode_write_ms)) < 40000UL;
+          int m = (fresh && id(mode_written) >= 0) ? id(mode_written) : id(mode_effective);
+          // Cool: upper setpoint, otherwise lower.
+          auto t = (m == 1) ? x.get_target_temperature_high() : x.get_target_temperature_low();
+          if (!t.has_value() || std::isnan(*t)) return;
+          id(setpoint_pending) = *t;
+          id(setpoint_pending_mode) = m;
     # Only mode changes from outside (HA) count. Boot, restore from flash and
     # mirroring of the unit never write: before the first valid HR26
     # (climate_ready) and during mirroring (climate_mirroring) the state is
@@ -1990,6 +2014,16 @@ globals:
     restore_value: false
     initial_value: "false"
   - id: climate_mode_seen
+    type: int
+    restore_value: false
+    initial_value: "-1"
+  # Setpoint from the climate entity that still has to be written to HR24
+  # (NaN = none), and the operating mode it was meant for.
+  - id: setpoint_pending
+    type: float
+    restore_value: false
+    initial_value: "NAN"
+  - id: setpoint_pending_mode
     type: int
     restore_value: false
     initial_value: "-1"
@@ -2188,7 +2222,8 @@ globals:
     restore_value: true
     initial_value: "0"
 
-  # --- Mapping tools
+  # --- Mapping tools. The scan hits are in include/single_reader.h: globals
+  #     are declared before the includes and cannot use their types.
   - id: wide_scan_active
     type: bool
     restore_value: false
@@ -2197,17 +2232,11 @@ globals:
     type: int
     restore_value: false
     initial_value: "0"
-  - id: wide_scan_hits
-    type: std::vector<std::string>
-    restore_value: false
   - id: ref_names
     type: std::vector<std::string>
     restore_value: false
   - id: ref_values
     type: std::vector<float>
-    restore_value: false
-  - id: edge_hits
-    type: std::vector<std::string>
     restore_value: false
 
 interval:
@@ -2262,14 +2291,15 @@ interval:
   - interval: 30s
     then:
       - lambda: |-
-          static const float T[] = {-40,-35,-30,-25,-20,-10,0,5,10,15,20,25,30,35,40,45,50,
+          static const float T[] = {-40,-35,-30,-25,-20,-15,-10,-5,0,5,10,15,20,25,30,35,40,45,50,
                                     55,60,65,70,75,80};
           // Table points corrected against CoolProp on 2026-08-16 (previously up to
-          // 0.17 bar too high, condensing temperature 0.2..0.4 K too low). The
-          // interpolation costs 0.01..0.05 K. -40..-25 °C added from CoolProp on
+          // 0.17 bar too high, condensing temperature 0.2..0.4 K too low). -40..-25 °C added from CoolProp on
           // 2026-12-06 (issue #19: an iced-up evaporator after a restart pulled
-          // it to about -25 °C); 5 K steps keep the error below 0.1 K there.
-          static const float P[] = {1.11f,1.37f,1.68f,2.03f,2.45f,3.45f,4.74f,5.51f,6.37f,
+          // it to about -25 °C); -15 and -5 °C on 2026-12-21, the former 10 K
+          // steps read up to 0.34 K too low. With 5 K steps throughout, table
+          // and interpolation stay within 0.13 K of CoolProp, above 20 °C 0.06 K.
+          static const float P[] = {1.11f,1.37f,1.68f,2.03f,2.45f,2.92f,3.45f,4.06f,4.74f,5.51f,6.37f,
                                     7.32f,8.36f,9.52f,10.79f,12.18f,13.69f,15.34f,17.13f,
                                     19.07f,21.17f,23.43f,25.87f,28.49f,31.32f};
           static const int N = sizeof(T) / sizeof(T[0]);
@@ -2618,15 +2648,15 @@ interval:
           // Points without response: register list from include/register_list.h.
           int missing = 0;
           for (auto *se : App.get_sensors()) {
-            if (se->is_internal() || !register_list::is_register(se->get_name().c_str())) continue;
+            if (se->is_internal() || !register_list::is_register(register_list::name_of(se))) continue;
             if (std::isnan(se->state)) missing++;
           }
           for (auto *b : App.get_binary_sensors()) {
-            if (b->is_internal() || !register_list::is_register(b->get_name().c_str())) continue;
+            if (b->is_internal() || !register_list::is_register(register_list::name_of(b))) continue;
             if (!b->has_state()) missing++;
           }
           for (auto *nu : App.get_numbers()) {
-            if (nu->is_internal() || !register_list::is_register(nu->get_name().c_str())) continue;
+            if (nu->is_internal() || !register_list::is_register(register_list::name_of(nu))) continue;
             if (std::isnan(nu->state)) missing++;
           }
           id(registers_missing).publish_state((float) missing);
@@ -2649,11 +2679,11 @@ interval:
                                                         id(wide_scan_pos)));
               }
               for (auto *se : App.get_sensors())
-                if (register_list::is_register(se->get_name().c_str())) se->publish_state(NAN);
+                if (register_list::is_register(register_list::name_of(se))) se->publish_state(NAN);
               for (auto *b : App.get_binary_sensors())
-                if (register_list::is_register(b->get_name().c_str())) b->invalidate_state();
+                if (register_list::is_register(register_list::name_of(b))) b->invalidate_state();
               for (auto *nu : App.get_numbers())
-                if (register_list::is_register(nu->get_name().c_str())) nu->publish_state(NAN);
+                if (register_list::is_register(register_list::name_of(nu))) nu->publish_state(NAN);
             }
           } else {
             id(gap_reported) = false;
@@ -2750,9 +2780,9 @@ interval:
           static auto *reader = new single_reader::SingleReader(
               id(therma_v)->hub(), id(therma_v)->device_address(),
               [](EntityType kind, uint16_t addr, uint16_t v) {
-                std::string label = str_sprintf("%s%u", single_reader::SingleReader::prefix(kind), addr);
-                id(wide_scan_hits).push_back(label + str_sprintf("=%u", v));
-                ESP_LOGW("wide_scan", "%s responds: %u", label.c_str(), v);
+                single_reader::wide_scan_hits.push_back({kind, addr, v});
+                ESP_LOGW("wide_scan", "%s%u responds: %u",
+                         single_reader::SingleReader::prefix(kind), addr, v);
               });
           static const EntityType kinds[4] = {
             EntityType::INPUT_REGISTER, EntityType::HOLDING,
@@ -2765,20 +2795,18 @@ interval:
               ESP_LOGW("wide_scan", "%s%u: request rejected by hub",
                        single_reader::SingleReader::prefix(kinds[i / 64]), addr);
           }
-          if (id(wide_scan_pos) >= 256) {
+          // Done only when the last requests are answered too: behind a poll pass
+          // they wait in the queue for half a minute.
+          if (id(wide_scan_pos) >= 256 && reader->outstanding() == 0) {
             id(wide_scan_active) = false;
             std::string s = str_sprintf("wide scan done, %d hits: ",
-                                        (int) id(wide_scan_hits).size());
-            for (size_t i = 0; i < id(wide_scan_hits).size(); i++) {
-              if (s.size() > 200) { s += " …"; break; }
-              if (i) s += ", ";
-              s += id(wide_scan_hits)[i];
-            }
+                                        (int) single_reader::wide_scan_hits.size());
+            s += single_reader::format_hits(single_reader::wide_scan_hits, 250 - s.size());
             id(scan_result_text).publish_state(s);
-            ESP_LOGW("wide_scan", "done, %d hits", (int) id(wide_scan_hits).size());
+            ESP_LOGW("wide_scan", "done, %d hits", (int) single_reader::wide_scan_hits.size());
           } else {
             id(scan_result_text).publish_state(str_sprintf("wide scan running — %d of 256, %d hits",
-                id(wide_scan_pos), (int) id(wide_scan_hits).size()));
+                id(wide_scan_pos), (int) single_reader::wide_scan_hits.size()));
           }
 
   # Effective operating mode for all write decisions. HR26 is only read
@@ -2799,8 +2827,10 @@ interval:
   # Sync setpoint and mode between the climate entity and the unit.
   # The unit takes precedence: on the first valid cycle and on every mode
   # change the climate entity follows HR24 without writing. Only a setpoint
-  # change from the climate side with the mode unchanged at Cool or Heat
-  # goes to HR24. In Auto mode the sync rests.
+  # sent to the climate entity (on_control) for the current mode Cool or Heat
+  # goes to HR24; within 40 s of a mode write it waits, because the unit
+  # changes HR24 itself then. A setpoint that cannot be written is dropped and
+  # the climate entity shows HR24 again. In Auto mode the sync rests.
   - interval: 10s
     then:
       - lambda: |-
@@ -2822,14 +2852,37 @@ interval:
           // Switching between upper and lower setpoint on a mode change is
           // not a user change: rebase instead of writing.
           bool rebase = !id(climate_ready) || cur_mode != cur_mode_prev;
-          bool device_changed = rebase ||
-              (!std::isnan(hr24_seen) && fabsf(hr24 - hr24_seen) > 0.05f);
-          bool user_changed = !rebase && !std::isnan(target_seen) &&
-                                      fabsf(target - target_seen) > 0.05f;
+          // A target that changed without a call (preset) follows HR24 again too.
+          bool follow = rebase ||
+              (!std::isnan(hr24_seen) && fabsf(hr24 - hr24_seen) > 0.05f) ||
+              (!std::isnan(target_seen) && fabsf(target - target_seen) > 0.05f);
+
+          float pending = id(setpoint_pending);
+          bool has_pending = !std::isnan(pending);
+          bool writable = has_pending && id(climate_ready) &&
+                          (cur_mode == 1 || cur_mode == 2) && id(setpoint_pending_mode) == cur_mode;
+          bool written = false;
 
           if (auto_mode) {
             // Auto: both directions rest; HR24 is not a setpoint here.
-          } else if (device_changed) {
+            id(setpoint_pending) = NAN;
+          } else if (writable) {
+            if (!fresh) {
+              id(setpoint_pending) = NAN;
+              written = true;
+              if (fabsf(pending - hr24) > 0.05f) {
+                auto c = id(hc1_setpoint).make_call();
+                c.set_value(pending);
+                c.perform();
+                ESP_LOGI("climate", "setpoint to the unit: %.1f", pending);
+              }
+            }
+            // Otherwise it stays pending, and the climate entity keeps showing it.
+          } else if (follow || has_pending) {
+            if (has_pending) {
+              id(setpoint_pending) = NAN;
+              ESP_LOGW("climate", "setpoint %.1f not written (mode %d)", pending, cur_mode);
+            }
             // Always set both points 2 K apart: ESPHome checks low < high
             // only when both come in the same call.
             auto call = id(hp_climate).make_call();
@@ -2840,24 +2893,18 @@ interval:
               call.set_target_temperature_low(hr24);
               call.set_target_temperature_high(hr24 + 2.0f);
             }
+            id(climate_mirroring) = true;
             call.perform();
+            id(climate_mirroring) = false;
             ESP_LOGI("climate", "setpoint follows the unit: %.1f (%s)", hr24,
                      cooling_mode ? "cool" : "heat");
-          } else if (user_changed && fabsf(target - hr24) > 0.05f) {
-            // Only in Cool/Heat and not right after a mode change:
-            // in mode Off the meaning of HR24 is undefined.
-            if ((cur_mode == 1 || cur_mode == 2) && !fresh) {
-              auto c = id(hc1_setpoint).make_call();
-              c.set_value(target);
-              c.perform();
-              ESP_LOGI("climate", "setpoint to the unit: %.1f", target);
-            } else {
-              ESP_LOGW("climate", "setpoint %.1f not written (mode %d)", target, cur_mode);
-            }
           }
           hr24_seen = id(hc1_setpoint).state;
-          target_seen = cooling_mode ? id(hp_climate).target_temperature_high
-                                      : id(hp_climate).target_temperature_low;
+          // After a write compare with what was accepted: a refused value makes
+          // the climate entity follow the unit on the next pass.
+          target_seen = written ? hr24_seen
+                      : cooling_mode ? id(hp_climate).target_temperature_high
+                                     : id(hp_climate).target_temperature_low;
           cur_mode_prev = cur_mode;
 
           // Mirror the unit's operating mode into the climate entity. Not
@@ -2943,27 +2990,27 @@ interval:
                 for (auto *s : App.get_sensors()) {
                   if (s->is_internal()) continue;
                   // Registers only; derived values would flood the list.
-                  if (!register_list::is_register(s->get_name().c_str())) continue;
+                  if (!register_list::is_register(register_list::name_of(s))) continue;
                   if (std::isnan(s->state)) continue;
                   int8_t dec = s->get_accuracy_decimals();
                   if (dec < 0) dec = 0;
                   float eff = threshold * powf(10.0f, -((float) dec));
-                  check(std::string(s->get_name().c_str()), s->state, false, eff);
+                  check(std::string(register_list::name_of(s)), s->state, false, eff);
                 }
                 for (auto *b : App.get_binary_sensors()) {
                   if (b->is_internal()) continue;
-                  if (!register_list::is_register(b->get_name().c_str())) continue;
+                  if (!register_list::is_register(register_list::name_of(b))) continue;
                   if (!b->has_state()) continue;
-                  check(std::string(b->get_name().c_str()), b->state ? 1.0f : 0.0f, true, 0.0f);
+                  check(std::string(register_list::name_of(b)), b->state ? 1.0f : 0.0f, true, 0.0f);
                 }
                 for (auto *nu : App.get_numbers()) {
                   if (nu->is_internal() || std::isnan(nu->state)) continue;
-                  if (!register_list::is_register(nu->get_name().c_str())) continue;
-                  check(std::string(nu->get_name().c_str()), nu->state, false, 0.05f);
+                  if (!register_list::is_register(register_list::name_of(nu))) continue;
+                  check(std::string(register_list::name_of(nu)), nu->state, false, 0.05f);
                 }
                 for (auto *w : App.get_switches()) {
-                  if (w->is_internal() || !register_list::is_register(w->get_name().c_str())) continue;
-                  check(std::string(w->get_name().c_str()), w->state ? 1.0f : 0.0f, true, 0.0f);
+                  if (w->is_internal() || !register_list::is_register(register_list::name_of(w))) continue;
+                  check(std::string(register_list::name_of(w)), w->state ? 1.0f : 0.0f, true, 0.0f);
                 }
 
                 if (fresh_count > 0) {
@@ -3084,9 +3131,11 @@ interval:
           if (id(frost_alarm).state) {
             float a = id(outdoor_temp_ref).state;
             if (std::isnan(a)) a = id(outdoor_temp_unit).state;
-            add(str_sprintf("FROST RISK — outdoor %.0f °C, water %.0f °C",
-                             std::isnan(a) ? 0.0f : a,
-                             std::isnan(id(water_flow).state) ? 0.0f : id(water_flow).state));
+            // During a bus outage the water temperature is unknown, not 0 °C.
+            float w = id(water_flow).state;
+            add("FROST RISK — outdoor " +
+                (std::isnan(a) ? std::string("unknown") : str_sprintf("%.0f °C", a)) + ", water " +
+                (std::isnan(w) ? std::string("unknown") : str_sprintf("%.0f °C", w)));
           }
           if (id(standstill_alarm).state) {
             float sd = id(standstill_duration).state;
