@@ -35,7 +35,7 @@ reads ("Check Edge Registers", "Wide Register Scan").
 
 **Addresses 0–1023 are checked individually**, in all four types (4096 reads,
 30.07. and 01.08.2026). From address 64 upward there was no hit; all 38 points
-lie below 32. From 1024 upward only the group scan exists. Checking those
+lie at 32 or below. From 1024 upward only the group scan exists. Checking those
 individually would mean around 136 hours of continuous load at 8 requests per
 15 s.
 
@@ -166,6 +166,11 @@ the tolerance of the flow sensor and the pressure transducer.
 > and temperature lift therefore jump by +0.2 to +0.4 K, evaporating temperature
 > and superheat by ≤ 0.1 K. All condensing figures in this map date from before
 > (IR11 +0.7 K, IR18 10–16 K, condensing 14.8 K above return in cooling).
+
+> **Points at −15 and −5 °C added on 21.12.2026.** Between −20 and 0 °C the
+> table had 10 K steps; the interpolation read up to 0.34 K too low (at −15 °C).
+> Evaporating temperature rises and suction superheat drops there by up to
+> 0.35 K; figures for heating in this map date from before.
 
 ### IR11 and IR19: outdoor heat exchanger
 
@@ -456,7 +461,8 @@ cases for an interpretation.
 
 Each checked on the control panel and not found in the register space: heating
 circuit 2, circuit 2 pump, 3-way valve as a state, mixing circuit, water
-pressure, **water flow rate**, backup heater operation, error code.
+pressure, **water flow rate**, error code. The backup heater shows only as the
+controller's request (CO29, CO30), not whether it actually runs.
 Configuration on the control panel (including the control mode) is invisible;
 only physical quantities and the main setpoints are mirrored. No flow rate, no
 COP.
