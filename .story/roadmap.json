@@ -26,6 +26,12 @@
       "id": "v2026-12-3",
       "label": "PHASE 4",
       "name": "Version 2026.12.3"
+    },
+    {
+      "description": "Die Korrekturen aus PR #23 (Busausfall-Alarme, Klima-Sollwert, Registerscan, ESPHome 2026.11) laufen auf dem Gerät und sind als GitHub-Release veröffentlicht.",
+      "id": "v2026-12-4",
+      "label": "v2026.12.4",
+      "name": "Version 2026.12.4"
     }
   ],
   "title": "lg-therma-v-esphome-modbus"

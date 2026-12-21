@@ -1,0 +1,20 @@
+{
+  "blockedBy": [],
+  "completedDate": "2026-12-21",
+  "createdDate": "2026-12-21",
+  "description": "Tobias 21.12.: 'release bauen, flashen, upload zu github'. Inhalt: PR #23 (ebf218f). Keine Entity umbenannt, hinzugefügt oder entfernt. Abnahme: scripts/test.sh grün; OTA-Flash auf 192.168.178.213, danach keine zusätzlichen unavailable/unknown-Entitäten und Einstellwerte (HR24, HR26, numbers, switches) unverändert gegenüber dem Stand davor; Tag v2026.12.4 auf main; GitHub-Release mit Änderungen und Verhaltensänderungen.",
+  "displayId": "T-029",
+  "id": "T-029",
+  "office": {
+    "agent": "Hella",
+    "role": "hauptsitzung",
+    "say": "v2026.12.4 bauen, flashen und auf GitHub veröffentlichen"
+  },
+  "order": 10,
+  "phase": "v2026-12-4",
+  "priority": "p2",
+  "status": "complete",
+  "title": "v2026.12.4 bauen, flashen und auf GitHub veröffentlichen",
+  "type": "chore",
+  "updatedDate": "2026-12-21"
+}
